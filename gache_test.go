@@ -1550,7 +1550,8 @@ func lifecycleChaos(t *testing.T, preEnable bool, fullBudget time.Duration) {
 		numKeys    = 300
 	)
 	// Keys reaching every getShardID branch under the default maxKeyLength (256):
-	// empty and one byte (not hashed), <= 32 bytes (hashShort), 33-64 bytes
+	// empty and one byte (not hashed), 2-3 bytes (hashShortNarrow), 4-8
+	// (hashShortWord), 9-16 (hashShortTwoWord), 17-32 (maphash), 33-64 bytes
 	// (hashMid), 65-256 bytes (sampled hashLongKey) and > 256 bytes (trimmed).
 	keys := make([]string, numKeys)
 	keys[0], keys[1], keys[2], keys[3], keys[4] = "", "a", "z", "\x00", "\xff"

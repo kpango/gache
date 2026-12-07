@@ -60,7 +60,9 @@ func WithExpiredHookFunc[V any](f func(ctx context.Context, key string, v V)) Op
 //
 //   - A key of 0 bytes maps to 0 and a key of 1 byte to its byte value, without
 //     hashing.
-//   - A key of 2 through 32 bytes is hashed with maphash.
+//   - A key of 2 through 16 bytes is hashed with a seeded 64-bit mixer over its
+//     first and last machine word (2..3 bytes: over its two or three bytes).
+//   - A key of 17 through 32 bytes is hashed with maphash.
 //   - A key of 33 through 64 bytes is hashed with xxh3 under a seed drawn once per
 //     process, or with maphash on arm64.
 //   - A key longer than 64 bytes is hashed from a 64-byte sample of four 16-byte
