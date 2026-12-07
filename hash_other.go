@@ -13,8 +13,8 @@ import (
 // whose collisions can be precomputed.
 //
 // A seeded xxh3 is not a keyed hash: it is weaker than the maphash that hashes the
-// 2..32B keys against engineered collisions, so it does not give 33B+ keys the
-// same resistance. The sampling caveat applies as well: a key longer than 64 bytes
+// 17..32B keys, and than the seeded mixer that hashes the 2..16B keys, against
+// engineered collisions, so it does not give 33B+ keys the same resistance. The sampling caveat applies as well: a key longer than 64 bytes
 // is hashed from a 64-byte sample (see [WithMaxKeyLength]), so keys of the same
 // length that differ only outside the sample collide under any seed.
 var xxh3Seed = rand.Uint64() //nolint:gosec,gochecknoglobals // G404: a seed for a non-cryptographic hash, not a secret key; process-wide like hashSeed

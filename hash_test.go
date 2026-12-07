@@ -26,10 +26,43 @@ func TestGetShardID_DocumentedHashing(t *testing.T) {
 		}
 	})
 
-	t.Run("2 to 32 bytes use maphash", func(t *testing.T) {
+	t.Run("2 to 3 bytes use hashShortNarrow", func(t *testing.T) {
 		t.Parallel()
 
-		for _, n := range []int{2, 17, 32} {
+		for n := 2; n <= 3; n++ {
+			key := strings.Repeat("a", n-1) + "b"
+			if got, want := getShardID(key, 0), hashShortNarrow(key, uint64(n)); got != want {
+				t.Errorf("len %d: getShardID = %#x, want hashShortNarrow %#x", n, got, want)
+			}
+		}
+	})
+
+	t.Run("4 to 8 bytes use hashShortWord", func(t *testing.T) {
+		t.Parallel()
+
+		for n := 4; n <= 8; n++ {
+			key := strings.Repeat("a", n-1) + "b"
+			if got, want := getShardID(key, 0), hashShortWord(key, uint64(n)); got != want {
+				t.Errorf("len %d: getShardID = %#x, want hashShortWord %#x", n, got, want)
+			}
+		}
+	})
+
+	t.Run("9 to 16 bytes use hashShortTwoWord", func(t *testing.T) {
+		t.Parallel()
+
+		for n := 9; n <= 16; n++ {
+			key := strings.Repeat("a", n-1) + "b"
+			if got, want := getShardID(key, 0), hashShortTwoWord(key, uint64(n)); got != want {
+				t.Errorf("len %d: getShardID = %#x, want hashShortTwoWord %#x", n, got, want)
+			}
+		}
+	})
+
+	t.Run("17 to 32 bytes use maphash", func(t *testing.T) {
+		t.Parallel()
+
+		for _, n := range []int{17, 24, 32} {
 			key := strings.Repeat("a", n-1) + "b"
 			if got, want := getShardID(key, 0), maphash.String(hashSeed, key); got != want {
 				t.Errorf("len %d: getShardID = %#x, want maphash %#x", n, got, want)
@@ -430,8 +463,11 @@ var hashSink uint64
 // BenchmarkGetShardID measures getShardID alone, per key length, with
 // maxKeyLength 0 so keys longer than 64 bytes take the sampling path.
 //
-//	1       trivial path
-//	8..32   maphash.String
+//	0..1    trivial path
+//	2..3    hashShortNarrow
+//	4..8    hashShortWord
+//	9..16   hashShortTwoWord
+//	17..32  maphash.String
 //	33..64  hashMid
 //	65+     hashLongKey sampling + hashSampled
 func BenchmarkGetShardID(b *testing.B) {

@@ -396,6 +396,28 @@ func BenchmarkGache_HeavyMixedInt(b *testing.B) {
 	})
 }
 
+// BenchmarkGache_GetMultiShard measures single-goroutine Gets over a key set wide
+// enough to land on every one of the 4096 shards, which is the regime where the
+// shard array and the shard structs, not the benchmark's own key, decide whether a
+// lookup hits L1D or L2. A hot-key benchmark (BenchmarkGache_GetInt) cannot see
+// this: one key keeps one shard, one bucket and one node resident.
+func BenchmarkGache_GetMultiShard(b *testing.B) {
+	const n = 1 << 14
+	g := gache.New[int]().SetDefaultExpire(gache.NoTTL)
+	keys := make([]string, n)
+	for i := range keys {
+		keys[i] = fmt.Sprintf("key_%05d", i) // 9 bytes: the 9..16 band
+		g.Set(keys[i], i)
+	}
+	var i int
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		g.Get(keys[i&(n-1)])
+		i++
+	}
+}
+
 // BenchmarkGache_HeavyReadInt evaluates the scalability of read operations across multiple goroutines accessing a pre-populated integer cache.
 func BenchmarkGache_HeavyReadInt(b *testing.B) {
 	gc := gache.New[int64]().SetDefaultExpire(10 * time.Second)

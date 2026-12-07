@@ -157,20 +157,30 @@ func getShardID(key string, kl uint64) uint64 {
 	if kl != 0 && lk > kl {
 		return hashTrimmed(key, kl)
 	}
-	if lk <= 32 {
-		return hashShort(key, lk)
+	// The tests are ordered so that a key past the mixer's 16 bytes pays one
+	// comparison, not one per short-key band: 33+ byte keys, which are the common
+	// ones, otherwise paid four.
+	if lk > hashShortTwoWordBytes {
+		if lk <= 32 {
+			// 17..32 bytes: too long for the word mixer of hashShortWord, and short
+			// enough to be hashed whole by maphash rather than through hashLongKey.
+			return maphash.String(hashSeed, key)
+		}
+		return hashLongKey(key, lk)
 	}
-	return hashLongKey(key, lk)
-}
-
-func hashShort(key string, lk uint64) uint64 {
-	if lk == 0 {
+	if lk < hashShortMinBytes {
+		if lk == 1 {
+			return uint64(key[0])
+		}
 		return 0
 	}
-	if lk == 1 {
-		return uint64(key[0])
+	if lk < hashShortWordBytes {
+		return hashShortNarrow(key, lk)
 	}
-	return maphash.String(hashSeed, key)
+	if lk <= hashShortTwoWordMin {
+		return hashShortWord(key, lk)
+	}
+	return hashShortTwoWord(key, lk)
 }
 
 func hashTrimmed(key string, kl uint64) uint64 {
